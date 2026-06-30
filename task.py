@@ -479,32 +479,13 @@ def run_gui(session=None):
 # ============================================================================
 
 def main():
-    """Main entry point - choose CLI or GUI"""
-    print("\n" + "="*80)
-    print("📝 TASK MANAGER")
-    print("="*80)
-    
+    """Main entry point - runs GUI mode only"""
     mode, session = parse_args()
     
     if mode == 'cli':
         run_cli(session=session)
-    elif mode == 'gui':
-        run_gui(session=session)
     else:
-        print(f"\nSession: {session or 'default'}")
-        print("\nSelect mode:")
-        print("1. CLI (Command Line Interface)")
-        print("2. GUI (Graphical User Interface)")
-        
-        choice = input("\nEnter your choice (1 or 2): ").strip()
-        
-        if choice == '1':
-            run_cli(session=session)
-        elif choice == '2':
-            run_gui(session=session)
-        else:
-            print("\n❌ Invalid choice! Defaulting to CLI mode...")
-            run_cli(session=session)
+        run_gui(session=session)
 
 if __name__ == "__main__":
-    main()
+    main()                                                     
