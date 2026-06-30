@@ -488,4 +488,4 @@ def main():
         run_gui(session=session)
 
 if __name__ == "__main__":
-    main()                                                     
+    main()                                
