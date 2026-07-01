@@ -2,7 +2,17 @@
 import json
 import os
 import sys
+import logging
 from datetime import datetime
+
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(levelname)s - %(message)s',
+    handlers=[
+        logging.FileHandler('task_manager.log'),
+        logging.StreamHandler()
+    ]
+)
 
 class TaskManager:
     def __init__(self, filename='tasks.json', session=None):
@@ -15,21 +25,29 @@ class TaskManager:
     
     def load_tasks(self):
         """Load tasks from JSON file"""
+        logging.info(f"Loading tasks from {self.filename}")
         if os.path.exists(self.filename):
             try:
                 with open(self.filename, 'r') as f:
-                    return json.load(f)
+                    tasks = json.load(f)
+                    logging.info(f"Loaded {len(tasks)} tasks")
+                    return tasks
             except json.JSONDecodeError:
+                logging.warning(f"Invalid JSON in {self.filename}, returning empty list")
                 return []
+        logging.info("No tasks file found, returning empty list")
         return []
     
     def save_tasks(self):
         """Save tasks to JSON file"""
+        logging.info(f"Saving {len(self.tasks)} tasks to {self.filename}")
         with open(self.filename, 'w') as f:
             json.dump(self.tasks, f, indent=2)
+        logging.info(f"Tasks saved successfully")
     
     def add_task(self, title, description=''):
         """Add a new task"""
+        logging.info(f"Adding task: {title}")
         task = {
             'id': len(self.tasks) + 1 if self.tasks else 1,
             'title': title,
@@ -39,25 +57,32 @@ class TaskManager:
         }
         self.tasks.append(task)
         self.save_tasks()
+        logging.info(f"Task added successfully with ID: {task['id']}")
         return task
     
     def mark_done(self, task_id):
         """Mark a task as done"""
+        logging.info(f"Marking task {task_id} as done")
         for task in self.tasks:
             if task['id'] == task_id:
                 task['done'] = True
                 task['completed_at'] = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
                 self.save_tasks()
+                logging.info(f"Task {task_id} marked as done successfully")
                 return True
+        logging.warning(f"Task {task_id} not found")
         return False
     
     def delete_task(self, task_id):
         """Delete a task"""
+        logging.info(f"Deleting task {task_id}")
         initial_length = len(self.tasks)
         self.tasks = [task for task in self.tasks if task['id'] != task_id]
         if len(self.tasks) < initial_length:
             self.save_tasks()
+            logging.info(f"Task {task_id} deleted successfully")
             return True
+        logging.warning(f"Task {task_id} not found for deletion")
         return False
     
     def get_active_tasks(self):
@@ -113,6 +138,7 @@ def parse_args():
 
 def run_cli(session=None):
     """Run the CLI version"""
+    logging.info(f"Starting CLI mode" + (f" with session: {session}" if session else ""))
     tm = TaskManager(session=session)
     
     while True:
@@ -195,6 +221,7 @@ def run_cli(session=None):
 
 def run_gui(session=None):
     """Run the GUI version"""
+    logging.info(f"Starting GUI mode" + (f" with session: {session}" if session else ""))
     try:
         import tkinter as tk
         from tkinter import ttk, messagebox, scrolledtext
@@ -383,9 +410,11 @@ def run_gui(session=None):
             """Add a new task"""
             title = self.title_entry.get().strip()
             if not title:
+                logging.warning("Attempted to add task with empty title")
                 messagebox.showwarning("Warning", "Please enter a task title!")
                 return
             
+            logging.info(f"Adding GUI task: {title}")
             description = self.desc_text.get("1.0", tk.END).strip()
             
             self.tm.add_task(title, description)
@@ -440,8 +469,10 @@ def run_gui(session=None):
             """Mark selected task as done"""
             task_id = self.get_selected_task_id()
             if task_id is None:
+                logging.warning("Attempted to mark done without selecting a task")
                 return
             
+            logging.info(f"GUI marking task {task_id} as done")
             for task in self.tm.tasks:
                 if task['id'] == task_id:
                     if task['done']:
@@ -450,6 +481,7 @@ def run_gui(session=None):
                     
                     self.tm.mark_done(task_id)
                     self.refresh_task_list()
+                    logging.info(f"Task {task_id} marked done via GUI")
                     messagebox.showinfo("Success", "Task marked as done!")
                     break
         
@@ -457,8 +489,10 @@ def run_gui(session=None):
             """Delete selected task"""
             task_id = self.get_selected_task_id()
             if task_id is None:
+                logging.warning("Attempted to delete without selecting a task")
                 return
             
+            logging.info(f"GUI deleting task {task_id}")
             result = messagebox.askyesno(
                 "Confirm Delete",
                 f"Are you sure you want to delete task {task_id}?"
@@ -467,6 +501,7 @@ def run_gui(session=None):
             if result:
                 self.tm.delete_task(task_id)
                 self.refresh_task_list()
+                logging.info(f"Task {task_id} deleted via GUI")
                 messagebox.showinfo("Success", "Task deleted successfully!")
     
     root = tk.Tk()
@@ -480,6 +515,7 @@ def run_gui(session=None):
 
 def main():
     """Main entry point - runs GUI mode only"""
+    logging.info("Starting Task Manager application")
     mode, session = parse_args()
     
     if mode == 'cli':
